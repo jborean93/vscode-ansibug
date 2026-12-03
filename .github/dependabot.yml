@@ -21,3 +21,7 @@ updates:
   # Matches the Node.js runtime of the minimum supported VS Code.
   - dependency-name: "@types/node"
     update-types: ["version-update:semver-major"]
+  # typescript-eslint must support the new major first (peer range is
+  # currently ">=4.8.4 <6.1.0"), bump both together manually.
+  - dependency-name: "typescript"
+    update-types: ["version-update:semver-major"]
