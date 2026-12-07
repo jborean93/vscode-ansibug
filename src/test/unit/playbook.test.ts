@@ -1,6 +1,9 @@
 import * as assert from "assert";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 
-import { isPlaybook, splitArgs } from "../../playbook";
+import { findPlaybookCwd, isPlaybook, splitArgs } from "../../playbook";
 
 suite("isPlaybook", () => {
     test("play with hosts", () => {
@@ -50,5 +53,73 @@ suite("splitArgs", () => {
 
     test("unterminated quote", () => {
         assert.throws(() => splitArgs(`-e "a`), /Unterminated quote/);
+    });
+});
+
+suite("findPlaybookCwd", () => {
+    let root: string;
+    let playbook: string;
+
+    setup(() => {
+        root = fs.mkdtempSync(path.join(os.tmpdir(), "ansibug-cwd-"));
+        fs.mkdirSync(path.join(root, "a", "b"), { recursive: true });
+        playbook = path.join(root, "a", "b", "site.yml");
+    });
+
+    teardown(() => {
+        fs.rmSync(root, { recursive: true, force: true });
+    });
+
+    const cfg = (...dirs: string[]) => fs.writeFileSync(path.join(root, ...dirs, "ansible.cfg"), "");
+
+    test("no ansible.cfg uses the workspace folder", () => {
+        assert.strictEqual(findPlaybookCwd(playbook, root, "nearestAnsibleCfg"), root);
+        assert.strictEqual(findPlaybookCwd(playbook, root, "outermostAnsibleCfg"), root);
+    });
+
+    test("single ansible.cfg", () => {
+        cfg("a");
+        assert.strictEqual(findPlaybookCwd(playbook, root, "nearestAnsibleCfg"), path.join(root, "a"));
+        assert.strictEqual(findPlaybookCwd(playbook, root, "outermostAnsibleCfg"), path.join(root, "a"));
+    });
+
+    test("multiple ansible.cfg uses the search order", () => {
+        cfg();
+        cfg("a", "b");
+        assert.strictEqual(findPlaybookCwd(playbook, root, "nearestAnsibleCfg"), path.join(root, "a", "b"));
+        assert.strictEqual(findPlaybookCwd(playbook, root, "outermostAnsibleCfg"), root);
+    });
+
+    test("workspaceFolder and playbookFolder ignore ansible.cfg", () => {
+        cfg("a");
+        assert.strictEqual(findPlaybookCwd(playbook, root, "workspaceFolder"), root);
+        assert.strictEqual(findPlaybookCwd(playbook, root, "playbookFolder"), path.join(root, "a", "b"));
+        assert.strictEqual(findPlaybookCwd(playbook, undefined, "workspaceFolder"), path.join(root, "a", "b"));
+        assert.strictEqual(findPlaybookCwd(playbook, path.join(root, "c"), "playbookFolder"), path.join(root, "a", "b"));
+    });
+
+    test("ansible.cfg directory is ignored", () => {
+        fs.mkdirSync(path.join(root, "a", "ansible.cfg"));
+        assert.strictEqual(findPlaybookCwd(playbook, root, "nearestAnsibleCfg"), root);
+    });
+
+    test("playbook in the workspace folder", () => {
+        assert.strictEqual(findPlaybookCwd(path.join(root, "site.yml"), root, "nearestAnsibleCfg"), root);
+    });
+
+    test("no workspace folder uses the playbook directory", () => {
+        assert.strictEqual(findPlaybookCwd(playbook, undefined, "nearestAnsibleCfg"), path.join(root, "a", "b"));
+    });
+
+    test("playbook outside the workspace folder", () => {
+        cfg("a", "b");
+        const folder = path.join(root, "a", "c");
+        assert.strictEqual(findPlaybookCwd(playbook, folder, "nearestAnsibleCfg"), folder);
+    });
+
+    test("ansible.cfg above the workspace folder is ignored", () => {
+        cfg();
+        const folder = path.join(root, "a");
+        assert.strictEqual(findPlaybookCwd(playbook, folder, "outermostAnsibleCfg"), folder);
     });
 });

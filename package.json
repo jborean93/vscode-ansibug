@@ -1,6 +1,6 @@
 {
   "name": "ansibug",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "jborean",
   "engines": {
     "vscode": "^1.100.0"
@@ -132,6 +132,25 @@
             "default": true,
             "markdownDescription": "Show the `Debug` and `Debug with Args...` actions at the top of Ansible playbooks.",
             "order": 4
+          },
+          "ansibug.debugPlaybookCwd": {
+            "type": "string",
+            "scope": "resource",
+            "default": "nearestAnsibleCfg",
+            "enum": [
+              "nearestAnsibleCfg",
+              "outermostAnsibleCfg",
+              "workspaceFolder",
+              "playbookFolder"
+            ],
+            "markdownEnumDescriptions": [
+              "Use the `ansible.cfg` closest to the playbook, walking up from the playbook directory to the workspace folder.",
+              "Use the `ansible.cfg` closest to the workspace folder, walking down from the workspace folder to the playbook directory.",
+              "Always use the workspace folder.",
+              "Always use the directory of the playbook."
+            ],
+            "markdownDescription": "The default working directory to run a playbook from when the launch configuration does not set `cwd`. The `ansible.cfg` options use the directory of an `ansible.cfg` between the playbook and its workspace folder, or the workspace folder if there is none or `ANSIBLE_CONFIG` is set. The playbook directory is always used if the playbook is not in a workspace folder.",
+            "order": 5
           }
         }
       }
@@ -248,7 +267,7 @@
               },
               "cwd": {
                 "type": "string",
-                "description": "Absolute path to the working directory of the new ansible-playbook process that is spawned.",
+                "description": "Absolute path to the working directory of the new ansible-playbook process that is spawned. Defaults to the directory chosen by the ansibug.debugPlaybookCwd setting.",
                 "default": "${workspaceFolder}"
               },
               "connectTimeout": {
