@@ -2,6 +2,15 @@
 
 All notable changes to the "ansibug" extension will be documented in this file.
 
+## 0.4.0 - TBD
+
++ The `Debug` and `Debug with Args...` actions now run the playbook from the directory of the closest `ansible.cfg` between the playbook and the workspace folder
+  + This is controlled by `ansibug.debugPlaybookCwd` and can be set to `nearestAnsibleCfg` (new default), `workspaceFolder` (old default), `playbookFolder`, or `outermostAnsibleCfg`
+  + Previous behaviour would always run it from the workspace folder, set `ansibug.debugPlaybookCwd` to `workspaceFolder` to go back to the old default
+  + `playbookFolder` and `workspaceFolder` will always use the playbook or workspace folders regardless of where the `ansible.cfg` might be located
++ Debugging with F5, with no `launch.json`, or a launch configuration without `cwd`, now uses `ansibug.debugPlaybookCwd` for the working directory like the `Debug` code lens actions
+  + Previously no `cwd` was set so the playbook ran from the terminal's directory, usually the workspace folder but a reused debug terminal could be left in another directory
+
 ## 0.3.0 - 2026-11-17
 
 + Bumped the minimum VS Code version to `1.100.0`

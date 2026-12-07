@@ -11,6 +11,10 @@ It can set breakpoints through Ansible playbook and task files and step through 
 A playbook can be debugged without a launch configuration through the `Debug` and `Debug with Args...` actions shown above the playbook and in the editor title run menu.
 `Debug with Args...` prompts for the `ansible-playbook` arguments, like `-i inventory.ini -e key=value`, and remembers them for that playbook.
 Use `Ansibug: Save Ansible Playbook Arguments as Launch Configuration` to add them to `launch.json`, or `Ansibug: Clear Saved Ansible Playbook Arguments` to forget them.
+When the launch configuration does not set `cwd`, the playbook is run from the directory of the `ansible.cfg` closest to it, searching up to the workspace folder.
+This means that Ansible will load that config and relative paths are resolved from there.
+If there is no `ansible.cfg`, or `ANSIBLE_CONFIG` is set, it is run from the workspace folder.
+The `ansibug.debugPlaybookCwd` option can be used to change this behaviour.
 
 See the [ansibug documentation](https://jborean93.github.io/ansibug/) for more information on how this works with Ansible.
 
@@ -30,6 +34,11 @@ This extension contributes the following settings:
 + `ansibug.logFile`: Path to a log file to store any logging information during a run
 + `ansibug.logLevel`: The logging level to configure for the debug server
 + `ansibug.showCodeLens`: Show the `Debug` and `Debug with Args...` actions at the top of playbooks, defaults to `true`
++ `ansibug.debugPlaybookCwd`: The default working directory to run a playbook from when the launch configuration does not set `cwd`
+  + `nearestAnsibleCfg` (default): the directory of the `ansible.cfg` closest to the playbook, walking up from the playbook directory to the workspace folder
+  + `outermostAnsibleCfg`: the directory of the `ansible.cfg` closest to the workspace folder, walking down from the workspace folder to the playbook directory
+  + `workspaceFolder`: always the workspace folder
+  + `playbookFolder`: always the directory of the playbook
 
 This extension will also use the setting `ansible.python.interpreterPath` set by the official `vscode-ansible` extension as a fallback value for `ansibug.interpreterPath`.
 Both settings support `${workspaceFolder}`, and a relative path is resolved from the workspace folder.

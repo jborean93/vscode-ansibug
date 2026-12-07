@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import { parse } from "yaml";
 
 const PLAY_KEYS = ["hosts", "import_playbook", "ansible.builtin.import_playbook"];
@@ -39,4 +41,38 @@ export function splitArgs(value: string): string[] {
         throw new Error("Unterminated quote in arguments");
     }
     return (value.match(ARG) ?? []).map((a) => a.replace(/'([^']*)'|"([^"]*)"/g, "$1$2"));
+}
+
+/** How findPlaybookCwd picks the working directory. */
+export type DebugPlaybookCwd = "nearestAnsibleCfg" | "outermostAnsibleCfg" | "workspaceFolder" | "playbookFolder";
+
+/**
+ * Finds the working directory to run a playbook from. The ansible.cfg modes
+ * use the directory of an ansible.cfg between the playbook and the workspace
+ * folder, so Ansible loads it, falling back to the workspace folder. The
+ * playbook directory is used if the playbook is not in a workspace folder.
+ * @param playbook - The playbook path.
+ * @param folder - The workspace folder containing the playbook.
+ * @param mode - Use the ansible.cfg closest to the playbook or the workspace
+ * folder, or always the workspace folder or playbook directory.
+ * @returns The working directory.
+ */
+export function findPlaybookCwd(playbook: string, folder: string | undefined, mode: DebugPlaybookCwd): string {
+    const dir = path.dirname(path.resolve(playbook));
+    if (!folder || mode === "playbookFolder") {
+        return dir;
+    }
+    const root = path.resolve(folder);
+    const rel = path.relative(root, dir);
+    if (mode === "workspaceFolder" || rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+        return root;
+    }
+
+    // Workspace folder first, down to the playbook directory.
+    const parts = rel ? rel.split(path.sep) : [];
+    const dirs = [root, ...parts.map((_, i) => path.join(root, ...parts.slice(0, i + 1)))];
+    if (mode === "nearestAnsibleCfg") {
+        dirs.reverse();
+    }
+    return dirs.find((d) => fs.statSync(path.join(d, "ansible.cfg"), { throwIfNoEntry: false })?.isFile()) ?? root;
 }

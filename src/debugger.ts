@@ -9,7 +9,7 @@ import {
     findVenvPythons,
     resolvePython,
 } from "./python";
-import { isPlaybook, splitArgs } from "./playbook";
+import { DebugPlaybookCwd, findPlaybookCwd, isPlaybook, splitArgs } from "./playbook";
 
 export class DebuggerCommands {
     public static readonly PICK_ANSIBLE_PLAYBOOK =
@@ -24,6 +24,33 @@ export class DebuggerCommands {
         "ansibug.clearPlaybookArgs";
     public static readonly SAVE_PLAYBOOK_LAUNCH_CONFIG =
         "ansibug.savePlaybookLaunchConfig";
+}
+
+/**
+ * Gets the working directory to debug a playbook from when the launch
+ * configuration has no cwd, see findPlaybookCwd.
+ *
+ * Keep every launch path aligned on this: F5 without a launch.json, launch.json
+ * configs without a cwd, and the Debug and Debug with Args... actions all get
+ * their cwd from AnsibleDebugConfigurationProvider calling this, and
+ * savePlaybookLaunchConfig writes the same value to launch.json.
+ * @param uri - The playbook.
+ * @returns The working directory.
+ */
+function playbookCwd(uri: vscode.Uri): string {
+    const folder = vscode.workspace.getWorkspaceFolder(uri);
+    let mode = vscode.workspace.getConfiguration("ansibug", uri)
+        .get<DebugPlaybookCwd>("debugPlaybookCwd", "nearestAnsibleCfg");
+    // ANSIBLE_CONFIG takes precedence over an ansible.cfg in the cwd.
+    if (process.env.ANSIBLE_CONFIG && mode.endsWith("AnsibleCfg")) {
+        mode = "workspaceFolder";
+    }
+    return findPlaybookCwd(uri.fsPath, folder?.uri.fsPath, mode);
+}
+
+/** Splits a relative path into its segments, empty for the same directory. */
+function splitPath(rel: string): string[] {
+    return rel ? rel.split(path.sep) : [];
 }
 
 /** Context key set when the active editor is a playbook. */
@@ -71,7 +98,7 @@ export class DebuggerManager {
             name: `Ansibug: ${path.basename(uri.fsPath)}`,
             playbook: uri.fsPath,
             args: splitArgs(args),
-            cwd: folder?.uri.fsPath ?? path.dirname(uri.fsPath),
+            // cwd is set by AnsibleDebugConfigurationProvider, see playbookCwd.
         });
     }
 
@@ -93,9 +120,9 @@ export class DebuggerManager {
             name: name,
             type: "ansible",
             request: "launch",
-            playbook: `\${workspaceFolder}/${path.relative(folder.uri.fsPath, uri.fsPath).split(path.sep).join("/")}`,
+            playbook: ["${workspaceFolder}", ...splitPath(path.relative(folder.uri.fsPath, uri.fsPath))].join("/"),
             args: splitArgs(this.state.get<string>(`playbookArgs:${uri.toString()}`, "")),
-            cwd: "${workspaceFolder}",
+            cwd: ["${workspaceFolder}", ...splitPath(path.relative(folder.uri.fsPath, playbookCwd(uri)))].join("/"),
         }], vscode.ConfigurationTarget.WorkspaceFolder);
         vscode.window.showInformationMessage(`Added launch configuration '${name}'`);
     }
@@ -216,6 +243,21 @@ export class AnsibleDebugConfigurationProvider
         // debuggers works more with the terminal.
         config.internalConsoleOptions = "neverOpen";
 
+        return config;
+    }
+
+    /**
+     * Sets the cwd of a launch configuration without one once variables like
+     * ${file} in the playbook are substituted, see playbookCwd.
+     */
+    resolveDebugConfigurationWithSubstitutedVariables(
+        folder: vscode.WorkspaceFolder | undefined,
+        config: vscode.DebugConfiguration,
+    ): vscode.ProviderResult<vscode.DebugConfiguration> {
+        if (config.request === "launch" && !config.cwd && typeof config.playbook === "string" && config.playbook) {
+            const playbook = path.resolve(folder?.uri.fsPath ?? "", config.playbook);
+            config.cwd = playbookCwd(vscode.Uri.file(playbook));
+        }
         return config;
     }
 }
