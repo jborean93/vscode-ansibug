@@ -10,6 +10,7 @@ import {
     resolvePython,
 } from "./python";
 import { DebugPlaybookCwd, findPlaybookCwd, isPlaybook, splitArgs } from "./playbook";
+import { readEnvFile } from "./envFile";
 
 export class DebuggerCommands {
     public static readonly PICK_ANSIBLE_PLAYBOOK =
@@ -249,15 +250,36 @@ export class AnsibleDebugConfigurationProvider
     /**
      * Sets the cwd of a launch configuration without one once variables like
      * ${file} in the playbook are substituted, see playbookCwd.
+     *
+     * Also merges envFile into env. This runs after the preLaunchTask so the
+     * task can create the file.
      */
     resolveDebugConfigurationWithSubstitutedVariables(
         folder: vscode.WorkspaceFolder | undefined,
         config: vscode.DebugConfiguration,
     ): vscode.ProviderResult<vscode.DebugConfiguration> {
-        if (config.request === "launch" && !config.cwd && typeof config.playbook === "string" && config.playbook) {
+        if (config.request !== "launch") {
+            return config;
+        }
+
+        if (!config.cwd && typeof config.playbook === "string" && config.playbook) {
             const playbook = path.resolve(folder?.uri.fsPath ?? "", config.playbook);
             config.cwd = playbookCwd(vscode.Uri.file(playbook));
         }
+
+        if (config.envFile !== undefined) {
+            if (typeof config.envFile !== "string") {
+                throw new Error("envFile must be a string path to the env file");
+            }
+            if (config.envFile) {
+                // Like interpreterPath, a relative path is from the workspace folder.
+                const envFile = path.resolve(folder?.uri.fsPath ?? config.cwd ?? "", config.envFile);
+                config.env = { ...readEnvFile(envFile, process.env), ...config.env };
+            }
+            // ansibug doesn't know about envFile, it gets the merged env.
+            delete config.envFile;
+        }
+
         return config;
     }
 }

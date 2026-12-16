@@ -10,6 +10,10 @@ All notable changes to the "ansibug" extension will be documented in this file.
   + `playbookFolder` and `workspaceFolder` will always use the playbook or workspace folders regardless of where the `ansible.cfg` might be located
 + Debugging with F5, with no `launch.json`, or a launch configuration without `cwd`, now uses `ansibug.debugPlaybookCwd` for the working directory like the `Debug` code lens actions
   + Previously no `cwd` was set so the playbook ran from the terminal's directory, usually the workspace folder but a reused debug terminal could be left in another directory
++ Added the `envFile` launch option to set environment variables from a file, it is read after the `preLaunchTask` so a task can generate:
+  + A `.json` file of a dictionary, `{"ENV_KEY": "value"}` or `null` as a value to unset
+  + Any other file is a dotenv `KEY=value` file with `${VAR}` substitution
+  + Values in the `env` launch option still take precedence over entries in `envFile`
 
 ## 0.3.0 - 2026-11-17
 

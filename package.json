@@ -277,8 +277,13 @@
               },
               "env": {
                 "type": "object",
-                "description": "Environment variables to set when launching the ansible-playbook process.",
+                "description": "Environment variables to set when launching the ansible-playbook process. Set a value to null to unset the variable. Takes precedence over envFile.",
                 "default": {}
+              },
+              "envFile": {
+                "type": "string",
+                "markdownDescription": "Path to a file of environment variables to set when launching the ansible-playbook process. A `.json` file must be a dictionary of string values, or `null` to unset. Any other file uses the dotenv `KEY=value` format with `${VAR}` substitution. A relative path is resolved from the workspace folder. Values in `env` take precedence over this file.",
+                "default": "${workspaceFolder}/.env"
               },
               "logFile": {
                 "type": "string",
