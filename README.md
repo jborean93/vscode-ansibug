@@ -16,6 +16,42 @@ This means that Ansible will load that config and relative paths are resolved fr
 If there is no `ansible.cfg`, or `ANSIBLE_CONFIG` is set, it is run from the workspace folder.
 The `ansibug.debugPlaybookCwd` option can be used to change this behaviour.
 
+A launch configuration can set environment variables for `ansible-playbook` with `env`, `envFile`, or both.
+`envFile` is a path to a file of environment variables, an `envFile` with a relative path is resolved from the workspace folder.
+Use `preLaunchTask` to generate this file dynamically if required as it is read after that task is run.
+Values in the `env` launch configuration still take precedence over the file and a value of `null` in `env` unsets the variable.
+
+If the file ends with `.json` it must be a JSON dictionary of string values, or `null` to unset the variable, and the values are used as is.
+This is the simplest format for a tool to generate as values with quotes, newlines, or `$` need no special handling.
+
+```json
+{
+    "ANSIBLE_CONFIG": "/path/to/ansible.cfg",
+    "ANSIBLE_STDOUT_CALLBACK": null
+}
+```
+
+Any other file uses the dotenv format of `KEY=value` lines:
+
++ Blank lines and lines starting with `#` are ignored
++ A line can start with `export `, so `export KEY=value` is the same as `KEY=value`
++ Unquoted values have surrounding whitespace and a ` # comment` removed
++ Single quoted values are used as is with no variable expansion
++ Double quoted values support the escapes `\n`, `\r`, `\t`, `\"`, `\\`, and `\$`
++ `${VAR}` in unquoted and double quoted values is replaced by `VAR` defined earlier in the file, then from the VS Code environment
+  + The text inside `${...}` is the literal variable name, there is no shell syntax like `${VAR:-default}`
+  + Only earlier lines in the file and the VS Code environment are used, `env` in the launch configuration and later lines in the file are not
+  + Use `\$` for a literal `$`, a bare `$VAR` is not replaced
+  + If the variable specified is not set earlier in the file or in the VS Code environment, it will be turned into an empty string
++ Values cannot span multiple lines, use `\n` in a double quoted value or a JSON file instead
+
+```
+# Comment
+export ANSIBLE_CONFIG=${HOME}/ansible.cfg
+ANSIBLE_VAULT_PASSWORD_FILE='/path/with $dollar'
+MESSAGE="line 1\nline 2"
+```
+
 See the [ansibug documentation](https://jborean93.github.io/ansibug/) for more information on how this works with Ansible.
 
 ## Requirements
