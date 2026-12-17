@@ -14,6 +14,7 @@ All notable changes to the "ansibug" extension will be documented in this file.
   + A `.json` file of a dictionary, `{"ENV_KEY": "value"}` or `null` as a value to unset
   + Any other file is a dotenv `KEY=value` file with `${VAR}` substitution
   + Values in the `env` launch option still take precedence over entries in `envFile`
++ Added the `launchPrefix` launch option and `ansibug.launchPrefix` setting to run `ansible-playbook` through a command like `alai run --`
 
 ## 0.3.0 - 2026-11-17
 

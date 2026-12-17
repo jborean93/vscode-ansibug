@@ -151,6 +151,16 @@
             ],
             "markdownDescription": "The default working directory to run a playbook from when the launch configuration does not set `cwd`. The `ansible.cfg` options use the directory of an `ansible.cfg` between the playbook and its workspace folder, or the workspace folder if there is none or `ANSIBLE_CONFIG` is set. The playbook directory is always used if the playbook is not in a workspace folder.",
             "order": 5
+          },
+          "ansibug.launchPrefix": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "scope": "resource",
+            "default": [],
+            "markdownDescription": "A command, and its arguments, to run the `ansible-playbook` process through, like `[\"alai\", \"run\", \"--\"]`. Used by launch configurations that do not set `launchPrefix` and the `Debug` and `Debug with Args...` actions.",
+            "order": 6
           }
         }
       }
@@ -272,8 +282,16 @@
               },
               "connectTimeout": {
                 "type": "float",
-                "description": "The timeout, in seconds, to wait for the new ansible-playbook process to connect back to the debug client before failing.",
+                "description": "The timeout, in seconds, to wait for the client to start the launch process. Once started there is no timeout for ansible-playbook to connect back to the debug client.",
                 "default": 5
+              },
+              "launchPrefix": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "markdownDescription": "A command, and its arguments, to run the ansible-playbook process through, like `[\"alai\", \"run\", \"--\"]`. Defaults to the `ansibug.launchPrefix` setting, set to `[]` to run without a prefix.",
+                "default": []
               },
               "env": {
                 "type": "object",
