@@ -52,6 +52,21 @@ ANSIBLE_VAULT_PASSWORD_FILE='/path/with $dollar'
 MESSAGE="line 1\nline 2"
 ```
 
+The `launchPrefix` launch option, or the `ansibug.launchPrefix` setting, runs the `ansible-playbook` process through a command that sets up its environment, like `alai run --` or `uv run --`.
+For example, to have every launch configuration and the `Debug` actions in a workspace use the collections from `alai`, add this to `.vscode/settings.json`:
+
+```json
+{
+    "ansibug.launchPrefix": ["alai", "run", "--"]
+}
+```
+
+A `launchPrefix` in a launch configuration takes precedence over the setting, set it to `[]` to run without a prefix.
+
+The prefix runs the Python interpreter the extension has already picked to run `ansibug`, see [Extension Settings](#extension-settings), so that interpreter must have `ansibug` and `ansible-core` installed before the first launch.
+For a prefix like `uv run --` that syncs a `.venv`, run `uv sync` once to create it, otherwise the extension may fall back to another interpreter.
+The prefix then keeps the `.venv` in sync on each launch.
+
 See the [ansibug documentation](https://jborean93.github.io/ansibug/) for more information on how this works with Ansible.
 
 ## Requirements
@@ -75,6 +90,7 @@ This extension contributes the following settings:
   + `outermostAnsibleCfg`: the directory of the `ansible.cfg` closest to the workspace folder, walking down from the workspace folder to the playbook directory
   + `workspaceFolder`: always the workspace folder
   + `playbookFolder`: always the directory of the playbook
++ `ansibug.launchPrefix`: A command, and its arguments, to run the `ansible-playbook` process through, like `["alai", "run", "--"]`, when the launch configuration does not set `launchPrefix`
 
 This extension will also use the setting `ansible.python.interpreterPath` set by the official `vscode-ansible` extension as a fallback value for `ansibug.interpreterPath`.
 Both settings support `${workspaceFolder}`, and a relative path is resolved from the workspace folder.

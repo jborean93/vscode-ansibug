@@ -252,7 +252,8 @@ export class AnsibleDebugConfigurationProvider
      * ${file} in the playbook are substituted, see playbookCwd.
      *
      * Also merges envFile into env. This runs after the preLaunchTask so the
-     * task can create the file.
+     * task can create the file. The launchPrefix defaults to the
+     * ansibug.launchPrefix setting.
      */
     resolveDebugConfigurationWithSubstitutedVariables(
         folder: vscode.WorkspaceFolder | undefined,
@@ -278,6 +279,15 @@ export class AnsibleDebugConfigurationProvider
             }
             // ansibug doesn't know about envFile, it gets the merged env.
             delete config.envFile;
+        }
+
+        // An explicit launchPrefix, including [], takes precedence over the setting.
+        if (config.launchPrefix === undefined) {
+            const launchPrefix = vscode.workspace.getConfiguration("ansibug", folder?.uri)
+                .get<string[]>("launchPrefix", []);
+            if (launchPrefix.length) {
+                config.launchPrefix = launchPrefix;
+            }
         }
 
         return config;
