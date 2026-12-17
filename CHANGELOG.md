@@ -2,7 +2,7 @@
 
 All notable changes to the "ansibug" extension will be documented in this file.
 
-## 0.4.0 - TBD
+## 0.4.0 - 2026-12-17
 
 + The `Debug` and `Debug with Args...` actions now run the playbook from the directory of the closest `ansible.cfg` between the playbook and the workspace folder
   + This is controlled by `ansibug.debugPlaybookCwd` and can be set to `nearestAnsibleCfg` (new default), `workspaceFolder` (old default), `playbookFolder`, or `outermostAnsibleCfg`
